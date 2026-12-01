@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>myq / Queue</title>
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="stylesheet" href="./profile.css?v=3">
 </head>
 <body>
 <header>
@@ -13,11 +14,12 @@
   <div class="top"><span id="status" class="pill">Not connected</span><button id="theme" type="button" aria-label="Use dark theme" aria-pressed="false">Dark</button><button id="top-open-file">Open file</button><button id="refresh">Refresh ↗</button><button id="configure" class="primary">Connect</button></div>
 </header>
 <main>
+  <nav class="view-tabs" role="tablist" aria-label="Dashboard view"><button id="queue-tab" role="tab" aria-selected="true" aria-controls="queue-view" class="active">Queue</button><button id="profile-tab" role="tab" aria-selected="false" aria-controls="profile-view">Profile</button></nav>
+  <div id="queue-view" role="tabpanel" aria-labelledby="queue-tab">
   <section class="intro">
     <div><p class="eyebrow">01 / OVERVIEW</p><h1>Queue.</h1><p id="subtitle">Jobs, resources and output.</p></div>
     <div class="timestamp"><span class="dot"></span><span id="updated">No snapshot loaded</span></div>
   </section>
-  <p id="error" role="alert" hidden></p>
   <section class="stats" aria-label="Queue summary">
     <article><span>Running</span><strong id="running">—</strong><small>active jobs</small></article>
     <article><span>Waiting</span><strong id="pending">—</strong><small>pending jobs</small></article>
@@ -47,6 +49,34 @@
       </div>
     </aside>
   </section>
+  </div>
+  <section id="profile-view" class="profile" role="tabpanel" aria-labelledby="profile-tab" hidden>
+    <div class="intro"><div><p class="eyebrow">02 / EXPERIMENT HISTORY</p><h1>Profile.</h1><p>Your resources, queue and priority over time.</p></div><div class="timestamp" id="profile-freshness">History loads when you open Profile.</div></div>
+    <p id="profile-status" class="profile-status" role="status" aria-live="polite"></p>
+    <section class="stats" aria-label="History summary">
+      <article><span>GPU-hours</span><strong id="profile-gpu-hours">—</strong><small id="profile-coverage">allocated · observed window</small></article>
+      <article><span>CPU efficiency</span><strong id="profile-cpu-efficiency">—</strong><small>reported cores · selected window</small></article>
+      <article><span>Completed</span><strong id="profile-completed">—</strong><small id="profile-failed">final accounting outcomes</small></article>
+      <article><span>Median wait</span><strong id="profile-median-wait">—</strong><small>jobs started in this window</small></article>
+    </section>
+    <div class="profile-controls">
+      <div><span class="profile-label">Time window</span><div class="profile-ranges" role="group" aria-label="History time window"><button data-range="1h" aria-pressed="false">1h</button><button data-range="6h" aria-pressed="false">6h</button><button data-range="24h" aria-pressed="true">24h</button><button data-range="7d" aria-pressed="false">7d</button><button data-range="30d" aria-pressed="false">30d</button><button data-range="custom" aria-pressed="false">Custom</button></div></div>
+      <label>Partition<select id="profile-partition"><option value="all">All partitions</option></select></label>
+      <label>Job<select id="profile-job"><option value="all">All jobs</option></select></label>
+      <button id="profile-export" type="button">Export CSV</button>
+    </div>
+    <div id="profile-custom" class="profile-controls" hidden><label>From (local time)<input type="datetime-local" id="profile-from"></label><label>To (local time)<input type="datetime-local" id="profile-to"></label><button id="profile-apply">Apply window</button></div>
+    <div class="profile-panels">
+      <section class="profile-panel"><div class="profile-panel-head"><div><h2><span class="section-number">01 /</span> Resource usage</h2><p id="profile-resource-unit">GPU activity · % per observed GPU</p></div><label>Metric<select id="profile-metric"><option value="gpu_percent">GPU activity</option><option value="cpu_percent">CPU efficiency</option><option value="rss_bytes">RAM accounting</option><option value="gpu_memory_bytes">GPU memory</option><option value="gpu_peak_percent">GPU activity peak</option><option value="gpu_memory_peak_bytes">GPU memory peak</option><option value="gpu_power_watts">GPU power</option><option value="gpu_temperature_c">GPU temperature</option><option value="gpus">Allocated GPUs</option><option value="cpus">Allocated CPUs</option></select></label></div><div id="profile-resource-chart" class="profile-chart"></div><p id="profile-resource-note" class="profile-note"></p></section>
+      <section class="profile-panel"><div class="profile-panel-head"><div><h2><span class="section-number">02 /</span> Jobs over time</h2><p>Job tasks · array elements counted individually</p></div></div><div id="profile-count-chart" class="profile-chart"></div><div class="profile-legend"><span><i></i>Running</span><span><i class="waiting"></i>Waiting</span><span><i class="held"></i>Held</span></div></section>
+      <section class="profile-panel"><div class="profile-panel-head"><div><h2><span class="section-number">03 /</span> Priority history</h2><p id="profile-priority-unit">Fair-share factor by account</p></div><label>View<select id="profile-priority-mode"><option value="fairshare">Fair-share</option><option value="score">Selected job score</option><option value="rank">Selected job rank</option></select></label></div><div id="profile-priority-chart" class="profile-chart"></div><div id="profile-priority-legend" class="profile-legend"></div><p class="profile-note">Priority order is not a promised start order. Resource fit, eligibility and backfill also matter.</p></section>
+      <section class="profile-panel"><div class="profile-panel-head"><div><h2><span class="section-number">04 /</span> Your partition priority</h2><p>Account fair-share contribution before job adjustments</p></div></div><div class="table-wrap"><table class="profile-priority-table"><thead><tr><th>Partition / account</th><th>Fair-share</th><th>Contribution</th></tr></thead><tbody id="profile-accounts"></tbody></table></div><p id="profile-priority-config" class="profile-note"></p></section>
+    </div>
+    <section class="profile-waiting"><div class="section-head"><h2>Waiting queue <span id="profile-waiting-count"></span></h2><span class="profile-note">Select a job to inspect history</span></div><div class="table-wrap"><table><thead><tr><th>Job / ID</th><th>Partition</th><th>Priority</th><th>Higher / tied</th><th>Current blocker</th></tr></thead><tbody id="profile-waiting-jobs"></tbody></table></div><button id="profile-show-waiting" hidden>Show all waiting jobs</button><div id="profile-job-detail" class="profile-job-detail" hidden></div></section>
+    <section class="profile-waiting"><div class="section-head"><h2>Experiment outcomes</h2><label>Chart<select id="profile-activity-metric" aria-label="Experiment outcomes chart"><option value="outcomes">Completed / failed</option><option value="hours">Allocated GPU-hours</option><option value="wait">Median queue time</option></select></label></div><div id="profile-activity-chart" class="profile-chart profile-wide-chart"></div><div id="profile-activity-legend" class="profile-legend"></div><p id="profile-activity-note" class="profile-note"></p></section>
+    <p id="profile-resolution" class="profile-note"></p>
+  </section>
+  <p id="error" role="alert" hidden></p>
   <footer><span>myq <b>/</b> Slurm</span><span id="source">Snapshot view</span></footer>
 </main>
 <dialog id="settings"><form id="connection">
@@ -60,6 +90,7 @@
   <div class="dialog-actions"><button type="button" id="disconnect">Disconnect</button><button type="submit" class="primary">Connect ↗</button></div>
 </form></dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
-<script src="./app.js?v=2" defer></script>
+<script src="./profile.js?v=3" defer></script>
+<script src="./app.js?v=3" defer></script>
 </body>
 </html>

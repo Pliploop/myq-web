@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a finite five-minute task on a stable Apocrita login node.
+# Install a finite one-minute task on a stable Apocrita login node.
 set -euo pipefail
 umask 077
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -23,10 +23,10 @@ if [[ ${1:-} == --remove ]]; then
   exit 0
 fi
 checkout=$(realpath "${1:-$script_dir/../myq-data}")
-timeout 180s /usr/bin/bash "$script_dir/publish_snapshot.sh" "$checkout"
+timeout 110s /usr/bin/bash "$script_dir/publish_snapshot.sh" "$checkout"
 {
   sed '/# myq-snapshot-publisher$/d' "$existing_file"
-  printf '\n2-59/5 * * * * PATH=/opt/slurm/bin:/usr/bin:/bin /usr/bin/timeout 180s /usr/bin/bash "%s/publish_snapshot.sh" "%s" >> "%s/.local/publish.log" 2>&1 # myq-snapshot-publisher\n' "$script_dir" "$checkout" "$script_dir"
+  printf '\n* * * * * PATH=/opt/slurm/bin:/usr/bin:/bin /usr/bin/timeout 110s /usr/bin/bash "%s/publish_snapshot.sh" "%s" >> "%s/.local/publish.log" 2>&1 # myq-snapshot-publisher\n' "$script_dir" "$checkout" "$script_dir"
 } | crontab -
-printf 'Installed snapshots every five minutes on %s.\nPrevious crontab saved to %s\n' "$(hostname -s)" "$existing_file"
+printf 'Installed snapshots every minute on %s.\nPrevious crontab saved to %s\n' "$(hostname -s)" "$existing_file"
 crontab -l | grep '# myq-snapshot-publisher$'

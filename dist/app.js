@@ -32,7 +32,7 @@ function validate(data){
  if(data.jobs.length>10000) throw Error("Snapshot has too many jobs.");
  return data;
 }
-function load(data,demoMode=false){state.snapshot=validate(data);state.demo=demoMode;clearError();render();}
+function load(data,demoMode=false){state.snapshot=validate(data);state.demo=demoMode;clearError();render();globalThis.MyqProfile?.update({snapshot:state.snapshot,connection:state.connection,demo:state.demo});}
 function render(){
  const snapshot=state.snapshot,jobs=snapshot?.jobs || [],active=jobs.filter(running);
  text("running",snapshot?active.length:"—");text("pending",snapshot?jobs.filter(j=>j.state==="PENDING" || j.state==="CONFIGURING").length:"—");
@@ -79,7 +79,7 @@ function renderDetail(){
 }
 function updateAge(){
  if(!state.snapshot){text("status","Not connected");$("status").className="pill";text("updated","No snapshot loaded");return;}
- const age=Math.max(0,Math.floor((Date.now()-Date.parse(state.snapshot.generated_at))/1000)),stale=age>600;
+ const age=Math.max(0,Math.floor((Date.now()-Date.parse(state.snapshot.generated_at))/1000)),stale=age>Math.max(180,2*(state.snapshot.expected_interval_seconds||300));
  text("status",state.demo?"Demo":stale?"Snapshot stale":"Snapshot");$("status").className="pill "+(stale?"stale":"fresh");
  text("updated",state.demo?"Illustrative snapshot":"Captured "+(age<60?age+"s":Math.floor(age/60)+"m")+" ago");
  $("updated").title=new Date(state.snapshot.generated_at).toLocaleString();
@@ -98,7 +98,7 @@ async function refresh(){
 $("configure").onclick=()=>$("settings").showModal();$("close-settings").onclick=()=>$("settings").close();
 $("connection").onsubmit=event=>{event.preventDefault();const repo=$("repo").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){fail("Use a repository name in owner/repository format.");return;}
  state.connection={repo,branch:$("branch").value.trim(),token:$("token").value};$("token").value="";$("settings").close();refresh();};
-$("disconnect").onclick=()=>{state.connection=null;state.snapshot=null;state.selected=null;state.demo=false;$("token").value="";$("settings").close();clearError();render();};
+$("disconnect").onclick=()=>{state.connection=null;state.snapshot=null;state.selected=null;state.demo=false;$("token").value="";$("settings").close();clearError();render();globalThis.MyqProfile?.update({snapshot:null,connection:null,demo:false});};
 $("refresh").onclick=refresh;$("search").oninput=render;
 document.querySelectorAll("[data-filter]").forEach(button=>button.onclick=()=>{state.filter=button.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===button));render();});
 $("close-detail").onclick=()=>{state.selected=null;renderDetail();render();};

@@ -1,6 +1,11 @@
 name: Publish dashboard interface
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - '.github/workflows/pages.yml'
 permissions:
   contents: read
   pages: write
@@ -16,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Check collector and queue behavior
+        run: |
+          python3 -m unittest -v test_snapshot.py test_profile.py
+          node check_ui.cjs
+          node --check dist/profile.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -8,8 +8,12 @@ test -d "$checkout/.git" || { echo "Expected a dedicated Git checkout" >&2; exit
 # Stop overlapping invocations; only this file is committed.
 exec 9>"$checkout/.git/myq-snapshot.lock"
 flock -n 9 || exit 0
-python3 "$script_dir/snapshot.py" --output "$checkout/snapshot.json"
-git -C "$checkout" add -- snapshot.json
-git -C "$checkout" diff --cached --quiet -- snapshot.json && exit 0
-git -C "$checkout" commit --only -m "Update myq snapshot" -- snapshot.json
+mkdir -p "$script_dir/.local"
+python3 "$script_dir/collect_profile.py" --output "$checkout/snapshot.json" \
+  --database "$script_dir/.local/history.sqlite3" --history "$checkout/history" \
+  --retention-days "${MYQ_RETENTION_DAYS:-30}"
+git -C "$checkout" add -A -- snapshot.json history/
+git -C "$checkout" diff --cached --quiet -- snapshot.json history/ && exit 0
+git -C "$checkout" commit --only -m "Update myq queue and Profile history" -- snapshot.json history/
 GIT_TERMINAL_PROMPT=0 git -C "$checkout" push origin HEAD
+python3 "$script_dir/migrate_schedule.py"
